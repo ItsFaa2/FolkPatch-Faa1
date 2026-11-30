@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -132,37 +134,42 @@ fun TerminalScreen(
         }
     }
 
-    fun submitCommand() {
-        val toSend = commandInput
-        commandInput = ""
-        if (ctrlActive && toSend.isNotEmpty()) {
-            controller.sendControlKey(toSend.first())
-            ctrlActive = false
-            return
+    fun dispatchDirectInput(rawInput: String) {
+        if (rawInput.isEmpty()) return
+        for (ch in rawInput) {
+            if (ctrlActive) {
+                ctrlActive = false
+                if (ch.isLetter()) {
+                    controller.sendControlKey(ch)
+                    continue
+                }
+            }
+            if (altActive) {
+                altActive = false
+                controller.writeRaw("\u001B$ch")
+                continue
+            }
+            when (ch) {
+                '\n', '\r' -> controller.writeRaw("\n")
+                else -> controller.writeRaw(ch.toString())
+            }
         }
-        val payload = if (altActive && toSend.isNotEmpty()) "\u001B$toSend" else toSend
-        altActive = false
-        controller.writeRaw("$payload\n")
     }
 
     fun handleInputChange(newValue: String) {
-        if (ctrlActive && newValue.length > commandInput.length) {
-            val addedChar = newValue.last()
-            if (addedChar.isLetter()) {
-                controller.sendControlKey(addedChar)
-                ctrlActive = false
-                commandInput = ""
-                return
+        if (newValue.length < commandInput.length) {
+            val deletedCount = commandInput.length - newValue.length
+            repeat(deletedCount) {
+                controller.writeRaw("\u007F")
             }
-        }
-        if (altActive && newValue.length > commandInput.length) {
-            val addedChar = newValue.last()
-            controller.writeRaw("\u001B$addedChar")
-            altActive = false
-            commandInput = ""
+            commandInput = newValue
             return
         }
-        commandInput = newValue
+        if (newValue.length > commandInput.length) {
+            val added = newValue.substring(commandInput.length)
+            dispatchDirectInput(added)
+        }
+        commandInput = ""
     }
 
     fun handleExtraKey(action: ExtraKeyAction) {
@@ -295,100 +302,45 @@ fun TerminalScreen(
                 }
             }
 
-            // Terminal Output Area
-            SelectionContainer(
+            // Direct-to-Shell Terminal Area
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                SelectionContainer(
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    items(lines.size) { index ->
-                        Text(
-                            text = lines[index],
-                            color = Color(0xFFE6EDF3),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.5.sp,
-                            lineHeight = 16.sp,
-                            softWrap = true
-                        )
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        items(lines.size) { index ->
+                            Text(
+                                text = lines[index],
+                                color = Color(0xFFE6EDF3),
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.5.sp,
+                                lineHeight = 16.sp,
+                                softWrap = true
+                            )
+                        }
                     }
                 }
-            }
 
-            // Command Input Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF161B22))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val promptPrefix = when {
-                    ctrlActive -> "^"
-                    altActive -> "M-"
-                    selectedMode == ShellMode.ROOT -> "#"
-                    else -> "$"
-                }
-                Text(
-                    text = promptPrefix,
-                    color = if (selectedMode == ShellMode.ROOT) Color(0xFFFF7B72) else Color(0xFF79C0FF),
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(end = 6.dp)
-                )
                 BasicTextField(
                     value = commandInput,
                     onValueChange = ::handleInputChange,
                     modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequester)
-                        .background(Color(0xFF0D1117), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    textStyle = TextStyle(
-                        color = Color(0xFFE6EDF3),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 13.sp
-                    ),
-                    cursorBrush = SolidColor(Color(0xFF58A6FF)),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(
-                        onSend = {
-                            submitCommand()
-                        }
-                    ),
-                    decorationBox = { innerTextField ->
-                        Box {
-                            if (commandInput.isEmpty()) {
-                                Text(
-                                    text = if (ctrlActive) "Tap key for Ctrl+<key> (c, d, z...)" else "Type command...",
-                                    color = Color(0xFF8B949E),
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 12.5.sp
-                                )
-                            }
-                            innerTextField()
-                        }
-                    }
+                        .size(1.dp)
+                        .alpha(0.01f)
+                        .focusRequester(focusRequester),
+                    textStyle = TextStyle(color = Color.Transparent, fontSize = 1.sp),
+                    cursorBrush = SolidColor(Color.Transparent),
+                    singleLine = false,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.None)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                IconButton(
-                    onClick = {
-                        submitCommand()
-                        focusRequester.requestFocus()
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = "Send",
-                        tint = Color(0xFF58A6FF)
-                    )
-                }
             }
 
             // Termux-like Extra Keys Row (Bottom)
