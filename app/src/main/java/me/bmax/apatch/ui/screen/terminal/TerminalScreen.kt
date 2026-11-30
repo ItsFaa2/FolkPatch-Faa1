@@ -43,6 +43,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -106,12 +109,20 @@ fun TerminalScreen(
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     val controller = remember {
         ShellTerminalController(
             onOutputUpdate = { updated -> terminalText = updated },
             onSessionExit = { _ -> }
         )
+    }
+
+    LaunchedEffect(Unit) {
+        runCatching {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
 
     LaunchedEffect(selectedMode) {
@@ -303,10 +314,18 @@ fun TerminalScreen(
             }
 
             // Direct-to-Shell Terminal Area
+            val terminalInteractionSource = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .clickable(
+                        interactionSource = terminalInteractionSource,
+                        indication = null,
+                    ) {
+                        focusRequester.requestFocus()
+                        keyboardController?.show()
+                    }
             ) {
                 SelectionContainer(
                     modifier = Modifier.fillMaxSize()
