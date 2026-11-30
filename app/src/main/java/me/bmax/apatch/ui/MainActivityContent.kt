@@ -69,6 +69,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import me.bmax.apatch.util.UpdateChecker
+import me.bmax.apatch.util.ShellMode
+import me.bmax.apatch.ui.screen.terminal.TerminalScreen
 import me.bmax.apatch.ui.component.DebugBuildRibbon
 import me.bmax.apatch.ui.component.UpdateDialog
 import me.bmax.apatch.ui.theme.ThemeManager
@@ -131,6 +133,10 @@ val navController = rememberNavController()
 val navigator = navController.rememberDestinationsNavigator()
 val navOriginState = rememberNavOriginState()
 val snackBarHostState = remember { SnackbarHostState() }
+
+    var activeTerminalMode by rememberSaveable { mutableStateOf<ShellMode?>(null) }
+    val openTerminal: (ShellMode) -> Unit = { mode -> activeTerminalMode = mode }
+
 val bottomBarRoutes = remember {
     BottomBarDestination.entries.map { it.direction.route }.toSet()
 }
@@ -175,6 +181,18 @@ if (BuildConfig.DEBUG) {
         if (!route.isNullOrEmpty()) {
             // A route that takes an argument, such as `patches/{mode}`, cannot be given
             // as a bare base route. Report that instead of taking the app down.
+            when (route) {
+                "shell" -> {
+                    activeTerminalMode = ShellMode.NORMAL
+                    activity.pendingDebugRoute = null
+                    return@LaunchedEffect
+                }
+                "root_shell" -> {
+                    activeTerminalMode = ShellMode.ROOT
+                    activity.pendingDebugRoute = null
+                    return@LaunchedEffect
+                }
+            }
             runCatching { navController.navigate(route) }.onFailure {
                 android.util.Log.w("FolkDebugRoute", "cannot open $route", it)
             }
@@ -592,6 +610,17 @@ CompositionLocalProvider(
                         )
                     }
                 }
+            }
+
+
+            if (activeTerminalMode != null) {
+                BackHandler(enabled = true) {
+                    activeTerminalMode = null
+                }
+                TerminalScreen(
+                    initialMode = activeTerminalMode ?: ShellMode.NORMAL,
+                    onNavigateBack = { activeTerminalMode = null }
+                )
             }
 
             if (BuildConfig.DEBUG) {

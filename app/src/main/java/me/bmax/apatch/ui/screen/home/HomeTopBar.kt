@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PowerSettingsNew
@@ -75,7 +76,10 @@ fun getRebootOptions(): List<RebootOption> = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeTopBar(
-    onInstallClick: () -> Unit, navigator: DestinationsNavigator, kpState: APApplication.State
+    onInstallClick: () -> Unit,
+    navigator: DestinationsNavigator,
+    kpState: APApplication.State,
+    onOpenTerminal: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -155,6 +159,13 @@ fun HomeTopBar(
             Text(if (isCustomTitle) customAppTitle else stringResource(titleResId!!))
         }
     }, actions = {
+        IconButton(onClick = onOpenTerminal) {
+            Icon(
+                imageVector = Icons.Outlined.Terminal,
+                contentDescription = "Shell"
+            )
+        }
+
         IconButton(
             onClick = onInstallClick,
             modifier = Modifier.navOrigin(captureBitmap = true),
