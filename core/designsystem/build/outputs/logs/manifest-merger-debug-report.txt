@@ -1,0 +1,16 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /workspaces/FolkPatch-Faa1/core/designsystem/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest5853365608350094495.xml:2:13-83
+INJECTED from /workspaces/FolkPatch-Faa1/core/designsystem/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest5853365608350094495.xml:2:13-83
+	package
+		INJECTED from /workspaces/FolkPatch-Faa1/core/designsystem/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest5853365608350094495.xml
+	xmlns:android
+		ADDED from /workspaces/FolkPatch-Faa1/core/designsystem/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest5853365608350094495.xml:2:23-81
+uses-sdk
+INJECTED from /workspaces/FolkPatch-Faa1/core/designsystem/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest5853365608350094495.xml reason: use-sdk injection requested
+INJECTED from /workspaces/FolkPatch-Faa1/core/designsystem/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest5853365608350094495.xml
+INJECTED from /workspaces/FolkPatch-Faa1/core/designsystem/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest5853365608350094495.xml
+	android:targetSdkVersion
+		INJECTED from /workspaces/FolkPatch-Faa1/core/designsystem/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest5853365608350094495.xml
+	android:minSdkVersion
+		INJECTED from /workspaces/FolkPatch-Faa1/core/designsystem/build/intermediates/tmp/ProcessLibraryManifest/debug/tempAndroidManifest5853365608350094495.xml

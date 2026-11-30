@@ -1,0 +1,15 @@
+R_DEF: Internal format may change without notice
+local
+string core_action_back
+string core_action_clear
+string core_action_close
+string core_action_config
+string core_action_delete
+string core_action_download
+string core_action_filter
+string core_action_more
+string core_action_refresh
+string core_action_save
+string core_action_search
+string core_action_send
+string core_state_busy

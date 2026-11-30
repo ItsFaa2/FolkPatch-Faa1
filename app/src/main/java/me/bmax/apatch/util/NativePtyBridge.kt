@@ -3,7 +3,6 @@ package me.bmax.apatch.util
 import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.lang.reflect.Constructor
 
 object NativePtyBridge {
     init {
@@ -25,9 +24,18 @@ object NativePtyBridge {
     external fun closeFd(fd: Int)
 
     fun wrapFileDescriptor(fdInt: Int): FileDescriptor {
-        val ctor: Constructor<FileDescriptor> = FileDescriptor::class.java.getDeclaredConstructor(Int::class.javaPrimitiveType)
-        ctor.isAccessible = true
-        return ctor.newInstance(fdInt)
+        val fd = FileDescriptor()
+        try {
+            val setIntMethod = FileDescriptor::class.java.getDeclaredMethod("setInt$", Int::class.javaPrimitiveType)
+            setIntMethod.isAccessible = true
+            setIntMethod.invoke(fd, fdInt)
+            return fd
+        } catch (_: NoSuchMethodException) {
+            val field = FileDescriptor::class.java.getDeclaredField("descriptor")
+            field.isAccessible = true
+            field.setInt(fd, fdInt)
+            return fd
+        }
     }
 
     fun createInputStream(fdInt: Int): FileInputStream = FileInputStream(wrapFileDescriptor(fdInt))
