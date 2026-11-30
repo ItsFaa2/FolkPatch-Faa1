@@ -101,6 +101,7 @@ fun TerminalScreen(
 
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
 
     val controller = remember {
         ShellTerminalController(
@@ -343,6 +344,7 @@ fun TerminalScreen(
                     onValueChange = ::handleInputChange,
                     modifier = Modifier
                         .weight(1f)
+                        .focusRequester(focusRequester)
                         .background(Color(0xFF0D1117), RoundedCornerShape(6.dp))
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     textStyle = TextStyle(
@@ -376,7 +378,7 @@ fun TerminalScreen(
                 IconButton(
                     onClick = {
                         submitCommand()
-                        focusManager.requestFocus()
+                        focusRequester.requestFocus()
                     }
                 ) {
                     Icon(
