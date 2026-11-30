@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
@@ -89,6 +90,7 @@ private enum class ApatchUninstallOption(
 @Destination<RootGraph>(start = true, wrappers = [me.bmax.apatch.ui.navigation.NavContainerTransformWrapper::class])
 @Composable
 fun HomeScreen(navigator: DestinationsNavigator) {
+    val context = LocalContext.current
     var showPatchFloatAction by remember { mutableStateOf(true) }
 
     val kpState by APApplication.kpStateLiveData.observeAsState(APApplication.State.UNKNOWN_STATE)
@@ -144,9 +146,19 @@ fun HomeScreen(navigator: DestinationsNavigator) {
         // own bottom clearance.
         addBottomClearance = false,
         topBar = {
-            HomeTopBar(onInstallClick = dropUnlessResumed {
-                navigator.navigate(InstallModeSelectScreenDestination)
-            }, navigator, kpState)
+            HomeTopBar(
+                onInstallClick = dropUnlessResumed {
+                    navigator.navigate(InstallModeSelectScreenDestination)
+                },
+                navigator = navigator,
+                kpState = kpState,
+                onOpenTerminal = {
+                    val activity = generateSequence(context) { ctx ->
+                        (ctx as? android.content.ContextWrapper)?.baseContext
+                    }.filterIsInstance<me.bmax.apatch.ui.MainActivity>().firstOrNull()
+                    activity?.pendingDebugRoute = "shell"
+                },
+            )
         },
     ) { innerPadding ->
         ProvideHomeJailbreakState {
