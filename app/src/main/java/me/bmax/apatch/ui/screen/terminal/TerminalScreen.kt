@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.bmax.apatch.util.ShellMode
 import me.bmax.apatch.util.ShellTerminalController
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 
 private data class ExtraKeySpec(
     val label: String,
